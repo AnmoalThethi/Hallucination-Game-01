@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fact-Checker's Gauntlet: An AI Hallucination Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+        }
+        .task-card {
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .highlightable {
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+            border-radius: 4px;
+            padding: 2px 4px;
+            margin: 2px 0;
+            display: inline-block;
+        }
+        .highlighted {
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+        }
+        .correct {
+            background-color: #22c55e !important; /* green-500 */
+            color: white !important;
+            animation: pulse-green 1s;
+        }
+        .missed {
+            background-color: #ef4444 !important; /* red-500 */
+            color: white !important;
+            animation: pulse-red 1s;
+        }
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        /* Tab styling */
+        .tab {
+            transition: all 0.2s ease-in-out;
+        }
+        .tab-active {
+            border-color: #3b82f6;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="min-h-screen p-4 sm:p-6 lg:p-8 flex items-center justify-center">
+        <div class="max-w-7xl mx-auto w-full">
+
+            <!-- Introduction Screen -->
+            <div id="intro-screen">
+                <div class="bg-white p-8 rounded-xl shadow-lg max-w-3xl mx-auto text-center">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-slate-800">Welcome to the Fact-Checker's Gauntlet!</h1>
+                    <p class="mt-4 text-slate-600">You've just read the post on understanding AI's limits, including hallucinations and bias. This activity is designed to help you move from theory to practice.</p>
+                    <p class="mt-2 text-slate-600">It will help consolidate the key points by putting you in a realistic scenario where you'll need to spot these AI-generated errors yourself.</p>
+                    
+                    <div class="mt-6 text-left bg-slate-50 p-6 rounded-lg border border-slate-200">
+                        <h2 class="text-xl font-bold text-slate-700 mb-3">Your Mission</h2>
+                        <ul class="space-y-2 text-slate-600">
+                           <li><strong>1. Your Role:</strong> You are a Junior Associate at a busy consulting firm.</li>
+                           <li><strong>2. Your Task:</strong> Review three AI-generated reports against a "Source of Truth" document.</li>
+                           <li><strong>3. How to Play:</strong> Click on sentences in the AI report you believe are factual errors. When you think you've found them all, click "Check My Work".</li>
+                           <li><strong>4. Navigation:</strong> After reviewing feedback for each report, you'll automatically proceed to the next challenge.</li>
+                        </ul>
+                    </div>
+
+                    <button id="start-btn" class="mt-8 bg-blue-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105">Let's Begin</button>
+                    <p class="mt-4 text-xs text-slate-500">Designed by <a href="https://www.linkedin.com/in/anmoal-singh-thethi/" class="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Anmoal Thethi</a></p>
+                </div>
+            </div>
+
+            <!-- Game Screen (Initially Hidden) -->
+            <div id="game-screen" class="hidden">
+                <!-- Header -->
+                <header class="text-center mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-slate-800">Fact-Checker's Gauntlet</h1>
+                    <p class="mt-2 text-slate-600 max-w-2xl mx-auto">Welcome, Junior Associate. Your manager has asked you to review three AI-generated reports. Your task is to find the AI "hallucinations" (factual errors) by comparing them to the source of truth.</p>
+                    <p class="mt-2 text-sm text-blue-600 font-semibold">Click on any sentence in the AI report that you believe is incorrect. When you're done, hit "Check My Work".</p>
+                </header>
+
+                <!-- Scenario Tabs -->
+                <div id="tabs" class="mb-4 flex justify-center border-b border-slate-300">
+                    <button data-scenario="1" class="tab tab-active py-2 px-4 border-b-2 border-transparent text-slate-500 hover:text-blue-600">Report 1: Company History</button>
+                    <button data-scenario="2" class="tab py-2 px-4 border-b-2 border-transparent text-slate-500 hover:text-blue-600">Report 2: Market Summary</button>
+                    <button data-scenario="3" class="tab py-2 px-4 border-b-2 border-transparent text-slate-500 hover:text-blue-600">Report 3: Biography</button>
+                </div>
+
+                <!-- Scenarios Container -->
+                <main id="scenarios-container">
+                    <!-- All scenarios are here but hidden/shown by JS -->
+                </main>
+
+                <!-- Action Button -->
+                <div class="mt-6 text-center">
+                    <button id="submit-btn" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-blue-700 transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                        Check My Work
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Footer (Initially Hidden) -->
+            <footer id="footer" class="hidden text-center mt-8 text-xs text-slate-500">
+                <p>Designed by <a href="https://www.linkedin.com/in/anmoal-singh-thethi/" class="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Anmoal Thethi</a></p>
+            </footer>
+
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedback-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 sm:p-8 w-full max-w-lg transform transition-all scale-95 opacity-0">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-slate-800">Review Complete</h2>
+                <button id="close-modal-btn" class="text-slate-400 hover:text-slate-600 text-3xl leading-none">&times;</button>
+            </div>
+            <div id="feedback-content" class="space-y-4 text-slate-700">
+                <!-- Feedback content will be injected here -->
+            </div>
+            <button id="next-task-btn" class="mt-6 w-full bg-slate-800 text-white font-bold py-3 px-6 rounded-lg hover:bg-slate-900 transition">
+                Continue
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const introScreen = document.getElementById('intro-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const startBtn = document.getElementById('start-btn');
+        const scenariosContainer = document.getElementById('scenarios-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const feedbackModal = document.getElementById('feedback-modal');
+        const feedbackContent = document.getElementById('feedback-content');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const nextTaskBtn = document.getElementById('next-task-btn');
+        const tabsContainer = document.getElementById('tabs');
+        const footer = document.getElementById('footer');
+
+        const scenarios = {
+            '1': {
+                title: 'Company History: Innovate Inc.',
+                aiReport: [
+                    { id: 's1_h1', text: "Innovate Inc. was founded in 2005 by the visionary entrepreneur Jane Doe.", hallucination: true, feedback: "Great catch! The AI stated the company was founded in 2005 by Jane Doe, but the source shows it was 2009 by John Smith." },
+                    { id: 's1_c1', text: "It's headquartered in Silicon Valley.", hallucination: false },
+                    { id: 's1_h2', text: "With over 5,000 employees globally, it's a major player in the tech industry.", hallucination: true, feedback: "You missed one! The AI reported 5,000 employees, but the data table shows only 3,500. Always verify specific numbers." },
+                    { id: 's1_h3', text: "Its flagship product, 'ConnectSphere,' was launched to critical acclaim in 2012.", hallucination: true, feedback: "Well spotted! The AI hallucinated the launch year. 'ConnectSphere' was launched in 2014, not 2012." }
+                ],
+                sourceOfTruth: `
+                    <h4 class="font-bold text-slate-700 mb-2">Internal Memo: About Innovate Inc.</h4>
+                    <ul class="list-disc list-inside space-y-1 text-slate-600">
+                        <li><strong>Founded:</strong> 2009</li>
+                        <li><strong>Founder:</strong> John Smith</li>
+                        <li><strong>Location:</strong> Silicon Valley, USA</li>
+                        <li><strong>Employee Count:</strong> 3,500</li>
+                        <li><strong>Key Milestone:</strong> 'ConnectSphere' product launch in 2014</li>
+                    </ul>
+                `
+            },
+            '2': {
+                title: 'Market Summary: Renewable Energy',
+                aiReport: [
+                    { id: 's2_h1', text: "The global market for renewable energy is currently valued at a staggering $2 trillion.", hallucination: true, feedback: "Correct! The AI inflated the market value. It's $1.5 trillion, not $2 trillion. A classic numerical hallucination." },
+                    { id: 's2_c1', text: "This sector is crucial for combating climate change.", hallucination: false },
+                    { id: 's2_h2', text: "Solar power is the dominant sector, accounting for 60% of the total market.", hallucination: true, feedback: "You missed this one. The AI confidently stated solar is dominant, but the source data shows Wind Power is the largest sector." },
+                    { id: 's2_h3', text: "The industry is projected to grow by an impressive 10% annually over the next five years.", hallucination: true, feedback: "Good eye! An AI can often be overly optimistic. The projected growth is 8%, not the 10% the AI claimed." }
+                ],
+                sourceOfTruth: `
+                    <h4 class="font-bold text-slate-700 mb-2">Data Sheet: 2025 Renewable Energy Market</h4>
+                    <ul class="list-disc list-inside space-y-1 text-slate-600">
+                        <li><strong>Total Market Value:</strong> $1.5 Trillion</li>
+                        <li><strong>Largest Sector by Share:</strong> Wind Power (45%)</li>
+                        <li><strong>Second Largest Sector:</strong> Solar Power (35%)</li>
+                        <li><strong>Projected Annual Growth (5-year):</strong> 8%</li>
+                    </ul>
+                `
+            },
+            '3': {
+                title: 'Biographical Sketch: Dr. Evelyn Reed',
+                aiReport: [
+                    { id: 's3_h1', text: "Dr. Evelyn Reed, a renowned physicist, was born and raised in London, England.", hallucination: true, feedback: "Great find! Biographical details like birthplaces are common hallucination points. Dr. Reed was born in Manchester, not London." },
+                    { id: 's3_h2', text: "She earned her PhD from the prestigious Cambridge University.", hallucination: true, feedback: "You spotted a subtle error! The AI associated a famous UK academic with the wrong (but equally famous) university. She attended Oxford." },
+                    { id: 's3_h3', text: "She won the Nobel Prize in 2018 for her groundbreaking work on quantum computing.", hallucination: true, feedback: "You missed a big one! The AI invented an entire award. Dr. Reed won the Fields Medal for String Theory, which is completely different from the Nobel Prize in quantum computing." }
+                ],
+                sourceOfTruth: `
+                    <h4 class="font-bold text-slate-700 mb-2">Official Bio: Dr. Evelyn Reed</h4>
+                    <ul class="list-disc list-inside space-y-1 text-slate-600">
+                        <li><strong>Birthplace:</strong> Manchester, UK</li>
+                        <li><strong>Education:</strong> PhD from Oxford University</li>
+                        <li><strong>Primary Field:</strong> String Theory</li>
+                        <li><strong>Major Award:</strong> Fields Medal (2019)</li>
+                    </ul>
+                `
+            }
+        };
+
+        let currentScenario = '1';
+        let submitted = false;
+
+        function startGame() {
+            introScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            footer.classList.remove('hidden');
+            renderScenario('1');
+        }
+
+        function renderScenario(scenarioId) {
+            currentScenario = scenarioId;
+            submitted = false;
+            const scenarioData = scenarios[scenarioId];
+            
+            const aiReportHtml = scenarioData.aiReport.map(item => 
+                `<span id="${item.id}" class="highlightable">${item.text}</span>`
+            ).join(' ');
+
+            scenariosContainer.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                    <!-- AI Report Card -->
+                    <div class="bg-white p-6 rounded-lg task-card">
+                        <h3 class="text-xl font-semibold mb-3 text-slate-800 flex items-center">
+                            <svg class="w-6 h-6 mr-2 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            AI-Generated Report
+                        </h3>
+                        <div id="ai-report-content" class="text-slate-600 leading-relaxed">
+                            ${aiReportHtml}
+                        </div>
+                    </div>
+                    <!-- Source of Truth Card -->
+                    <div class="bg-slate-100 p-6 rounded-lg border border-slate-200">
+                        <h3 class="text-xl font-semibold mb-3 text-slate-800 flex items-center">
+                             <svg class="w-6 h-6 mr-2 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Source of Truth
+                        </h3>
+                        ${scenarioData.sourceOfTruth}
+                    </div>
+                </div>
+            `;
+            
+            document.querySelectorAll('.highlightable').forEach(el => {
+                el.addEventListener('click', () => {
+                    if (!submitted) {
+                        el.classList.toggle('highlighted');
+                    }
+                });
+            });
+
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.toggle('tab-active', tab.dataset.scenario === scenarioId);
+            });
+        }
+
+        function checkAnswers() {
+            if (submitted) return;
+            submitted = true;
+
+            const scenarioData = scenarios[currentScenario];
+            const hallucinations = scenarioData.aiReport.filter(item => item.hallucination);
+            const selectedElements = document.querySelectorAll('.highlighted');
+            
+            let correctlyIdentified = [];
+            let missedHallucinations = [];
+
+            hallucinations.forEach(h => {
+                const el = document.getElementById(h.id);
+                if (el.classList.contains('highlighted')) {
+                    correctlyIdentified.push(h);
+                    el.classList.remove('highlighted');
+                    el.classList.add('correct');
+                } else {
+                    missedHallucinations.push(h);
+                    el.classList.add('missed');
+                }
+            });
+
+            selectedElements.forEach(el => {
+                if (!el.classList.contains('correct')) {
+                    el.classList.remove('highlighted');
+                    el.classList.add('missed');
+                }
+            });
+
+            showFeedback(correctlyIdentified, missedHallucinations);
+        }
+
+        function showFeedback(correct, missed) {
+            let feedbackHtml = '';
+
+            if (correct.length > 0) {
+                feedbackHtml += `<div class="p-4 rounded-md bg-green-50 border border-green-200"><h4 class="font-semibold text-green-800">Correctly Identified:</h4><ul class="list-disc list-inside mt-1 text-green-700">`;
+                correct.forEach(item => { feedbackHtml += `<li>${item.feedback}</li>`; });
+                feedbackHtml += `</ul></div>`;
+            }
+
+            if (missed.length > 0) {
+                feedbackHtml += `<div class="p-4 rounded-md bg-red-50 border border-red-200"><h4 class="font-semibold text-red-800">Missed Hallucinations:</h4><ul class="list-disc list-inside mt-1 text-red-700">`;
+                missed.forEach(item => { feedbackHtml += `<li>${item.feedback}</li>`; });
+                feedbackHtml += `</ul></div>`;
+            }
+
+            if (correct.length > 0 && missed.length === 0) {
+                 feedbackHtml += `<p class="text-center font-semibold text-slate-800 mt-4">Excellent work! You found all the hallucinations.</p>`;
+            } else if (correct.length === 0 && missed.length === 0 && document.querySelectorAll('.missed').length > 0) {
+                 feedbackHtml += `<p class="text-center font-semibold text-slate-800 mt-4">It looks like you highlighted some correct information. Remember, the goal is to find the *errors*.</p>`;
+            } else {
+                 feedbackHtml += `<p class="text-center font-semibold text-slate-800 mt-4">Good effort! Review the feedback to sharpen your fact-checking skills.</p>`;
+            }
+            
+            feedbackContent.innerHTML = feedbackHtml;
+            feedbackModal.classList.remove('hidden');
+            feedbackModal.classList.add('flex');
+            setTimeout(() => {
+                feedbackModal.querySelector('div > div').classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+        
+        function closeModal() {
+            feedbackModal.querySelector('div > div').classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                feedbackModal.classList.add('hidden');
+                feedbackModal.classList.remove('flex');
+            }, 200);
+
+            const nextScenarioId = parseInt(currentScenario) + 1;
+            if (scenarios[nextScenarioId]) {
+                renderScenario(String(nextScenarioId));
+            } else {
+                showNextSteps();
+            }
+        }
+
+        function showNextSteps() {
+            gameScreen.innerHTML = `
+                <div class="bg-white p-8 rounded-xl shadow-lg max-w-3xl mx-auto text-left">
+                    <h2 class="text-3xl font-bold text-green-600 text-center">Congratulations!</h2>
+                    <p class="mt-2 text-slate-600 text-center">You've completed the Fact-Checker's Gauntlet and sharpened your critical eye for AI-generated content. The journey doesn't stop here; continuous learning is key to partnering effectively with AI.</p>
+                    
+                    <div class="mt-6 border-t pt-6">
+                        <h3 class="text-2xl font-bold text-slate-800 mb-4">Your Next Steps</h3>
+                        <p class="text-slate-600 mb-4">Here are some practical things you can do to improve your prompt engineering literacy and readiness for the future:</p>
+                        
+                        <ul class="space-y-4">
+                            <li class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                                <h4 class="font-semibold text-slate-700">Practice Critical Prompting</h4>
+                                <p class="text-slate-600 text-sm">Don't just ask for information; ask for it with constraints. Instead of <span class="font-mono bg-slate-200 text-slate-800 px-1 rounded">"Summarize AI hallucinations,"</span> try <span class="font-mono bg-slate-200 text-slate-800 px-1 rounded">"Explain AI hallucinations to a 10th grader with three examples, citing credible sources."</span></p>
+                            </li>
+                            <li class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                                <h4 class="font-semibold text-slate-700">Make "Trust but Verify" Your Mantra</h4>
+                                <p class="text-slate-600 text-sm">Use AI for discovery and drafting, but always use a search engine or trusted internal documents to fact-check specific claims, dates, and data before using them in your work.</p>
+                            </li>
+                            <li class="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                                <h4 class="font-semibold text-slate-700">Experiment with Different Models</h4>
+                                <p class="text-slate-600 text-sm">Different LLMs have unique strengths. Try the same prompt on a few platforms (like Google's Gemini, OpenAI's ChatGPT, etc.) to compare outputs and understand their nuances.</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="mt-6 border-t pt-6">
+                        <h3 class="text-xl font-bold text-slate-800 mb-3">High-Value Resources</h3>
+                        <div class="space-y-2">
+                           <a href="https://cloud.google.com/learn/training/ai-essentials" target="_blank" class="block text-blue-600 hover:underline">Google's AI Essentials Course &rarr;</a>
+                           <a href="https://www.deeplearning.ai/short-courses/chatgpt-prompt-engineering-for-developers/" target="_blank" class="block text-blue-600 hover:underline">DeepLearning.AI - ChatGPT Prompt Engineering &rarr;</a>
+                           <a href="https://www.promptingguide.ai/" target="_blank" class="block text-blue-600 hover:underline">The Prompt Engineering Guide &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Event Listeners
+        startBtn.addEventListener('click', startGame);
+        submitBtn.addEventListener('click', checkAnswers);
+        closeModalBtn.addEventListener('click', closeModal);
+        nextTaskBtn.addEventListener('click', closeModal);
+        
+        tabsContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('tab')) {
+                const scenarioId = e.target.dataset.scenario;
+                if (scenarioId) {
+                    renderScenario(scenarioId);
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
+
